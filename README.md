@@ -1,36 +1,48 @@
-# generate_chat — 로컬 캐릭터/비서 채팅
+# generate_chat — 로컬 텍스트 채팅 파이프라인
 
-Iris Xe + CPU / Ollama Gemma 3 4B + SillyTavern
+Iris Xe + CPU / Ollama `rp-gemma` (Gemma 3 4B)
 
-## 지금 쓰는 기본 캐릭터
+## 두 가지 사용법
 
-**아리아** — 무난한 AI 비서 (롤플레이 아님)
-
-- SillyTavern 캐릭터: `아리아` (`aria_assistant.png`)
-- 예전 **세리아**는 캐릭터 연기 테스트용 예시였음 → `personas/examples/`
-
-## 실행
-
+### 1) SillyTavern UI (아리아 비서)
 ```powershell
 .\Start_SillyTavern.bat
 ```
+http://127.0.0.1:8000/ → 캐릭터 **아리아**
 
-브라우저: http://127.0.0.1:8000/
+### 2) Private 프롬프트 채팅 (권장 워크플로)
+`personas/private/<이름>/prompt.md` 만 수정하고 채팅:
 
-1. API: Text Completion → Ollama → `rp-gemma`
-2. 캐릭터: **아리아** 선택
-
-## 구조
-
-```
-SillyTavern/     # 채팅 UI
-modelfiles/      # Ollama (페르소나 없는 중립 모델)
-personas/        # 비서 / 예시 / private 페르소나
-src/             # 기억·관계 모듈 골격
+```powershell
+python .\scripts\private_chat.py aria
+python .\scripts\new_persona.py mychar
+python .\scripts\private_chat.py mychar
 ```
 
-## 이후 계획
+## 파이프라인 (이미 연결됨)
 
-1. 아리아로 비서 사용 확인
-2. 실제 플레이용 페르소나는 `personas/private/` 에 추가
-3. 표정 GIF 또는 카드 소스가 되는 공개 repo가 있으면 fork → **private** 로 복사해 관리
+```
+prompt.md
+  + world.md / world_state.json   ← 사용자 행동 기록·반영 훅
+  + memory.db                     ← 장기 기억
+  + relationship.db               ← 호감/신뢰 골격
+  → Ollama (rp-gemma)
+```
+
+| 단계 | 상태 |
+|------|------|
+| 프롬프트만 바꿔 채팅 | 가능 |
+| 세계 상태 기록/주입 | 파이프라인 연결됨 (기본 훅) |
+| 장기 기억 | 파이프라인 연결됨 |
+| 관계 수치 | 파이프라인 연결됨 (간단 규칙) |
+| 이미지 생성 | 아직 없음 |
+
+## Private git
+`personas/private/` 는 메인 GitHub repo에서 ignore 되고, **별도 git repo**로 초기화됨.
+프롬프트만 여기에 두고 private remote를 연결하면 된다.
+
+```powershell
+cd personas\private
+git remote add origin <your-private-repo-url>
+git push -u origin main
+```

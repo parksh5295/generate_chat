@@ -1,0 +1,93 @@
+{
+  "created_at": "2026-12-05T12:54:49.876701+00:00",
+  "hardware": "i5-1235U / Iris Xe / RAM ~32GB / CPU-only",
+  "results": [
+    {
+      "model": "rp-gemma1b",
+      "num_ctx": 2048,
+      "wall_sec": 2.194,
+      "eval_count": 7,
+      "tokens_per_sec": 36.566,
+      "load_ms": 1365.2,
+      "content": "아, 그래. 😴",
+      "ps": {
+        "models": [
+          {
+            "name": "rp-gemma1b:latest",
+            "model": "rp-gemma1b:latest",
+            "size": 881076469,
+            "digest": "36a35539b1b8f1d45f6e6f22625ee6eeb94b2e6ad81c2d3f6a8a93b731f4e18b",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "gemma3",
+              "families": [
+                "gemma3"
+              ],
+              "parameter_size": "999.89M",
+              "quantization_level": "Q4_K_M"
+            },
+            "expires_at": "2026-12-05T21:59:52.0706224+09:00",
+            "size_vram": 0,
+            "context_length": 2048,
+            "runner": "llamacpp"
+          }
+        ]
+      }
+    },
+    {
+      "model": "rp-gemma",
+      "num_ctx": 2048,
+      "wall_sec": 5.826,
+      "eval_count": 9,
+      "tokens_per_sec": 11.032,
+      "load_ms": 3709.9,
+      "content": "지쳤군. 움직이지 마.",
+      "ps": {
+        "models": [
+          {
+            "name": "rp-gemma:latest",
+            "model": "rp-gemma:latest",
+            "size": 2886687784,
+            "digest": "815aeb3ed46cd46f2d13b11feec3c4e39309b28004b7f8fa325deaf983a76410",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "gemma3",
+              "families": [
+                "gemma3",
+                "clip"
+              ],
+              "parameter_size": "3.9B",
+              "quantization_level": "Q4_K_M"
+            },
+            "expires_at": "2026-12-05T21:59:58.024342+09:00",
+            "size_vram": 0,
+            "context_length": 2048,
+            "runner": "llamacpp"
+          },
+          {
+            "name": "rp-gemma1b:latest",
+            "model": "rp-gemma1b:latest",
+            "size": 881076469,
+            "digest": "36a35539b1b8f1d45f6e6f22625ee6eeb94b2e6ad81c2d3f6a8a93b731f4e18b",
+            "details": {
+              "parent_model": "",
+              "format": "gguf",
+              "family": "gemma3",
+              "families": [
+                "gemma3"
+              ],
+              "parameter_size": "999.89M",
+              "quantization_level": "Q4_K_M"
+            },
+            "expires_at": "2026-12-05T21:59:52.0706224+09:00",
+            "size_vram": 0,
+            "context_length": 2048,
+            "runner": "llamacpp"
+          }
+        ]
+      }
+    }
+  ]
+}

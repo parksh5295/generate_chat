@@ -1,0 +1,40 @@
+﻿=== SYSTEM ===
+
+
+Manufacturer : SAMSUNG ELECTRONICS CO., LTD.
+Model        : 550XED
+RAM_GB       : 31.71
+
+
+
+=== CPU ===
+
+
+Name                      : 12th Gen Intel(R) Core(TM) i5-1235U
+NumberOfCores             : 10
+NumberOfLogicalProcessors : 12
+
+
+
+=== DISPLAY ===
+
+Status FriendlyName                
+------ ------------                
+OK     Intel(R) Iris(R) Xe Graphics
+
+
+
+
+Name          : Intel(R) Iris(R) Xe Graphics
+AdapterRAM    : 1073741824
+DriverVersion : 30.0.101.2079
+
+
+
+=== NVIDIA-SMI ===
+nvidia-smi NOT FOUND (no NVIDIA driver / GPU detected)
+=== OLLAMA ===
+path: C:\Users\SAMSUNG\AppData\Local\Programs\Ollama\ollama.exe
+ollama version is 0.40.21
+NAME    ID    SIZE    MODIFIED 
+NAME    ID    SIZE    PROCESSOR    CONTEXT    RUNNER    UNTIL 

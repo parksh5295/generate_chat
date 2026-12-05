@@ -1,0 +1,4 @@
+personas/private/
+SillyTavern/data/
+*.env
+__pycache__/

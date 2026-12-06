@@ -51,6 +51,9 @@ def extract_narrative(text: str) -> str:
             continue
         if "👕" in s or "🏃" in s:
             continue
+        # 입력용 장면 지시문 에코 제거
+        if re.match(r"^\[장면\d+", s) or s.startswith("[scene"):
+            continue
         if "사용자 이름은" in s or "스토리의 user" in s:
             continue
         if s.startswith("`") and s.endswith("`") and len(s) < 80:

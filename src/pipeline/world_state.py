@@ -40,8 +40,9 @@ class WorldState:
         payload = json.dumps(self.state, ensure_ascii=False, indent=2) + "\n"
         self.path.write_text(payload, encoding="utf-8")
 
-    def as_prompt_block(self) -> str:
-        pretty = json.dumps(self.state, ensure_ascii=False, indent=2)
+    def as_prompt_block(self, state: dict[str, Any] | None = None) -> str:
+        payload = state if state is not None else self.state
+        pretty = json.dumps(payload, ensure_ascii=False, indent=2)
         return (
             "[world_state]\n"
             "다음 JSON은 현재 세션 세계 상태다. 사실로 반영해서 답하라.\n"

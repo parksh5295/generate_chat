@@ -64,6 +64,23 @@ _NIGHT_STAY = (
     "302호",
 )
 
+# 세진 행동으로 읽히는 서술 (혜성 대사와 한 줄에 붙으면 화자 혼선)
+_SEJIN_ACT = (
+    r"사진을\s*꺼내",
+    r"꺼내어\s*혜성",
+    r"혜성에게\s*건네",
+    r"건넨다",
+    r"내민다",
+    r"주머니에서",
+    r"지갑에서",
+    r"가방에서",
+)
+_HYE_DIALOGUE_HINT = (
+    r"다음\s*목적지\s*\.\.\.",
+    r"미안,?\s*잘\s*기억이",
+    r"잘\s*기억이",
+)
+
 
 class ChatSession:
     def __init__(
@@ -130,7 +147,6 @@ class ChatSession:
         # 세진이 일정/목적지를 말하는 낮 장면 신호
         if re.search(r"세진\s*[:：｜].{0,20}(점심|목적지|가자|출발)", raw):
             score += 2
-        night_hits = sum(1 for m in _NIGHT_STAY if m in raw)
         # 밤 장면과 낮 장면이 한 입력에 같이 있으면, 낮 신호가 있으면 종결은 낮으로
         if day_hits >= 2 and any(m in raw for m in _TIME_JUMP):
             return True
@@ -188,8 +204,9 @@ class ChatSession:
 
     def _system_message(self, user_text: str) -> str:
         parts = [self.system_base]
+        # INFO뿐 아니라 모델 입력에도 덮어쓴 state를 넣는다 (밤 잠듦 JSON 충돌 방지)
         if self.world:
-            parts.append(self.world.as_prompt_block())
+            parts.append(self.world.as_prompt_block(self._format_state(user_text)))
         if self.relationship:
             parts.append(self.relationship.to_prompt_block())
         if self.memory:
@@ -201,8 +218,11 @@ class ChatSession:
         parts.append(
             "[style_hard]\n"
             "- 나레이션 본문 6~12문장(필수). 대사만 짧게.\n"
-            "- 세진 대사 = 입력의 `세진:`/`세진｜` 줄만.\n"
-            "- 종양/병/약/예후 = 세진 비인지. 세진이 떠올리거나 말하면 실패."
+            "- 세진 대사 = 입력의 `세진:`/`세진｜` 줄만. 그 외 대사는 이혜성.\n"
+            "- 화자·행동을 한 줄에 섞지 말 것. 대사 줄 / 행동 줄 / 나레이션 줄을 분리.\n"
+            "- 종양/병/약/예후 = 세진 비인지. 세진이 떠올리거나 말하면 실패.\n"
+            "- `[장면…]` 지시문·헤더·INFO를 본문에 다시 쓰지 말 것.\n"
+            "- 입력에 이미 있는 `세진:` 대사를 그대로 반복하지 말 것. 그 다음 반응만 쓸 것."
         )
 
         if self._has_day_scene(user_text):
@@ -211,10 +231,17 @@ class ChatSession:
                 "입력에 밤→낮/외출 국면이 함께 있다(또는 낮 장면이다).\n"
                 "- 밤·호텔 구간이 있으면: 그 구간에서 세진은 잠듦·인지 없음. "
                 "혜성 독백·종양은 혜성만의 것.\n"
-                "- 낮·구시가·산책·점심/목적지 구간: 세진 기상·동행. "
-                "`세진:` 줄만 세진 대사. `세진:` 없는 대사는 혜성.\n"
-                "턴 종결은 낮/외출 장면. 끝까지 잠든 채로 두지 말 것.\n"
-                "나레이션 6~12문장."
+                "- 낮·구시가·산책·점심/목적지 구간: 세진 기상·동행.\n"
+                "[speaker_lock]\n"
+                "BAD 예 (절대 금지):\n"
+                "다음 목적지...? 미안, 잘 기억이, 2016년 여름… 사진을 꺼내어 혜성에게 건넨다.\n"
+                "→ 혜성 대사 + 세진 행동이 한 줄. 실패.\n"
+                "GOOD 예:\n"
+                "다음 목적지...? 미안, 잘 기억이,\n"
+                "세진은 말없이 지갑에서 낡은 사진을 꺼내 혜성에게 건넨다.\n"
+                "「그땐 아직… 아무것도 몰랐겠지.」\n"
+                "규칙: `세진:` 없는 대사는 혜성 전용 줄. 세진 행동·세진 속말은 다음 줄부터, "
+                "주어를 세진으로 명시. 턴 종결은 낮/외출. 나레이션 6~12문장."
             )
         elif self._effective_asleep(user_text):
             parts.append(
@@ -233,6 +260,7 @@ class ChatSession:
             "세진 대사로 확정된 줄만 `세진:`/`세진｜` 이다.",
             "그 외 따옴표·독백은 사용자.",
             "종양 등 비밀은 세진이 모른다.",
+            "대사 줄과 행동 줄을 붙이지 말 것.",
         ]
         if self._has_day_scene(user_text):
             tips.append("입력 종결 국면은 낮/외출(세진 기상). 문맥상 시간·장소 전환을 따를 것.")
@@ -251,8 +279,41 @@ class ChatSession:
         result = self.client.chat(messages)
         return (result.get("content") or "").strip()
 
+    @staticmethod
+    def _speaker_mashup(text: str) -> bool:
+        """혜성 대사 조각과 세진 행동이 한 줄/한 호흡에 붙었는지."""
+        raw = text or ""
+        if not raw.strip():
+            return False
+        # 한 줄에 혜성 대사 힌트 + 세진 행동
+        for line in raw.splitlines():
+            s = line.strip()
+            if not s or s.startswith("세진:") or s.startswith("세진｜"):
+                continue
+            has_hye = any(re.search(p, s) for p in _HYE_DIALOGUE_HINT)
+            has_act = any(re.search(p, s) for p in _SEJIN_ACT)
+            if has_hye and has_act:
+                return True
+            # 미완 대사 콤마/말줄임 직후 세진 행동
+            if re.search(
+                r"(기억이|미안)[^.!?\n]{0,40}(사진을\s*꺼내|건넨다|혜성에게)",
+                s,
+            ):
+                return True
+        # 줄바꿈 없어도 본문 전체에서 같은 패턴
+        flat = re.sub(r"\s+", " ", raw)
+        if re.search(
+            r"(다음\s*목적지\s*\.\.\.|미안,?\s*잘\s*기억이).{0,80}"
+            r"(사진을\s*꺼내|꺼내어\s*혜성|혜성에게\s*건네|건넨다)",
+            flat,
+        ):
+            return True
+        return False
+
     def _needs_retry(self, user_text: str, assistant: str) -> bool:
         if looks_like_format_echo(assistant):
+            return True
+        if self._speaker_mashup(assistant):
             return True
         # 비밀을 세진이 아는 듯한 서술
         if any(s in assistant for s in _SECRET_MARKERS) and (
@@ -268,6 +329,30 @@ class ChatSession:
         if self._effective_asleep(user_text) and ("발목" in assistant) and ("세진" in assistant):
             return True
         return False
+
+    @staticmethod
+    def _split_speaker_mashup(text: str) -> str:
+        """최악의 한 줄 붙임을 줄 단위로 강제 분리 (재시도 실패 시 안전망)."""
+        out_lines: list[str] = []
+        for line in (text or "").splitlines():
+            s = line.rstrip()
+            m = re.search(
+                r"^(?P<dialog>.*?(?:다음\s*목적지\s*\.\.\.|미안,?\s*잘\s*기억이,?))"
+                r"\s*(?P<rest>(?:2016|사진을\s*꺼내|꺼내어|혜성에게\s*건네|건넨다).+)$",
+                s,
+            )
+            if m:
+                dialog = m.group("dialog").strip().rstrip(",")
+                if not dialog.endswith((",", "…", "...", "?")):
+                    dialog += ","
+                rest = m.group("rest").strip()
+                out_lines.append(dialog)
+                if not rest.startswith("세진"):
+                    rest = "세진은 " + rest
+                out_lines.append(rest)
+                continue
+            out_lines.append(s)
+        return "\n".join(out_lines).strip()
 
     def ask(self, user_text: str) -> str:
         user_text = (user_text or "").strip()
@@ -286,16 +371,23 @@ class ChatSession:
                 system,
                 tagged_user,
                 correction=(
-                    "이전 답은 실패다. 고쳐라.\n"
+                    "이전 답은 실패다. 화자 배정을 고쳐라.\n"
                     "1) 소설 나레이션 6~12문장.\n"
-                    "2) `세진:` 없는 대사는 전부 이혜성.\n"
-                    "3) 종양/병/약을 세진이 알거나 말하면 안 된다.\n"
-                    "4) 헤더/INFO/@/*/번호 설명 금지. 본문만.\n"
-                    "5) 낮/외출 문맥이면 세진은 깨어 함께 걷는다. 잠든 채로 끝내지 말 것."
+                    "2) `세진:` 없는 대사는 전부 이혜성 — 단독 줄.\n"
+                    "3) 세진 행동(사진 꺼냄/건넴 등)은 다음 줄, 주어=세진.\n"
+                    "4) BAD: '미안, 잘 기억이, 사진을 꺼내어…' 한 줄 금지.\n"
+                    "5) 종양/병/약을 세진이 알거나 말하면 안 된다.\n"
+                    "6) 헤더/INFO/[장면]/입력 `세진:` 대사 반복 금지. 본문만.\n"
+                    "7) 낮/외출이면 세진은 깨어 동행. 잠든 채 끝내지 말 것."
                 ),
             )
+            if self._speaker_mashup(assistant):
+                assistant = self._split_speaker_mashup(assistant)
 
         narrative = extract_narrative(assistant)
+        if self._speaker_mashup(narrative):
+            narrative = self._split_speaker_mashup(narrative)
+
         formatted = format_story_reply(
             narrative,
             state=self._format_state(user_text),

@@ -3,5 +3,8 @@ personas/aria/data/
 personas/aria/**/*.db
 personas/aria/world_state.json
 SillyTavern/
+.env
 *.env
 __pycache__/
+.venv/
+venv/

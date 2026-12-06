@@ -1,0 +1,3 @@
+# Core MVP uses stdlib only (urllib + sqlite).
+# Optional desktop UI (later):
+# PySide6>=6.6

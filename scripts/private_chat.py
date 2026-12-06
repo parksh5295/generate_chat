@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.llm.env_config import load_dotenv
 from src.pipeline.chat_session import ChatSession
 from src.pipeline.paths import require_session
 
@@ -46,6 +47,7 @@ def _expand(user: str, shortcuts: dict[str, str]) -> tuple[str, str | None]:
 
 
 def main() -> None:
+    load_dotenv()
     parser = argparse.ArgumentParser(
         description="Session chat (Character + World + Story + Session)"
     )
@@ -54,7 +56,17 @@ def main() -> None:
         required=True,
         help="personas/private/sessions/<id>",
     )
-    parser.add_argument("--model", default="rp-gemma")
+    parser.add_argument(
+        "--provider",
+        default="gemini",
+        choices=["gemini", "openrouter", "ollama"],
+        help="LLM backend (default: gemini cloud API)",
+    )
+    parser.add_argument(
+        "--model",
+        default=None,
+        help="모델 ID (미지정 시 provider 기본값 / .env LLM_MODEL)",
+    )
     parser.add_argument("--no-memory", action="store_true", help="memory 검색도 끔")
     parser.add_argument(
         "--save-memory",
@@ -73,7 +85,25 @@ def main() -> None:
     session_path = require_session(args.session)
     shortcuts = _load_shortcuts(session_path)
 
-    print("session=" + args.session + " model=" + args.model)
+    try:
+        session = ChatSession(
+            args.session,
+            provider=args.provider,
+            model=args.model,
+            use_memory=not args.no_memory,
+            save_memory=args.save_memory,
+            use_world=not args.no_world,
+            persist_world=args.persist_world,
+            use_relationship=not args.no_relationship,
+        )
+    except ValueError as e:
+        print("CONFIG> " + str(e))
+        print("  1) .env.example 을 .env 로 복사")
+        print("  2) GEMINI_API_KEY=... 또는 OPENROUTER_API_KEY=... 입력")
+        print("  3) https://aistudio.google.com/apikey")
+        sys.exit(1)
+
+    print(f"session={args.session} provider={session.provider} model={session.model}")
     print("path: " + str(session_path))
     print(
         "memory save: "
@@ -85,20 +115,17 @@ def main() -> None:
         print("shortcuts: " + ", ".join(sorted(shortcuts)) + "  (목록: shortcuts)")
         print("  t10n=밤 / t10m=아침 / t10=밤→아침 전체")
     print("종료: exit / quit / 종료")
-    print("tip: 수정 반영은 프로세스 재시작. 모델 비교 예:")
-    print("  python ..\\..\\scripts\\private_chat.py --session last_trip_t10 --model rp-gemma")
-    print("  python ..\\..\\scripts\\private_chat.py --session last_trip_t10 --model ministral-3:8b")
-    print("-" * 40)
-
-    session = ChatSession(
-        args.session,
-        model=args.model,
-        use_memory=not args.no_memory,
-        save_memory=args.save_memory,
-        use_world=not args.no_world,
-        persist_world=args.persist_world,
-        use_relationship=not args.no_relationship,
+    print("예:")
+    print("  python .\\scripts\\private_chat.py --session last_trip_t10 --provider gemini")
+    print(
+        "  python .\\scripts\\private_chat.py --session last_trip_t10 "
+        "--provider openrouter --model google/gemma-2-9b-it:free"
     )
+    print(
+        "  python .\\scripts\\private_chat.py --session last_trip_t10 "
+        "--provider ollama --model rp-gemma"
+    )
+    print("-" * 40)
 
     while True:
         try:

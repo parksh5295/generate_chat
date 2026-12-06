@@ -1,12 +1,12 @@
-"""Session-based chat pipeline: Character + World + Story + Session → Ollama."""
+"""Session-based chat pipeline: Character + World + Story + Session → LLM provider."""
 from __future__ import annotations
 
 import copy
 import re
 
+from src.llm.provider_manager import ProviderManager
 from src.memory_manager import MemoryManager
 from src.relationship_manager import RelationshipManager
-from src.pipeline.ollama_client import OllamaClient
 from src.pipeline.prompt_assembler import PromptAssembler
 from src.pipeline.response_format import (
     extract_narrative,
@@ -87,7 +87,8 @@ class ChatSession:
         self,
         session_id: str,
         *,
-        model: str = "rp-gemma",
+        provider: str = "gemini",
+        model: str | None = None,
         use_memory: bool = True,
         save_memory: bool = False,
         use_world: bool = True,
@@ -111,7 +112,9 @@ class ChatSession:
         self.relationship = (
             RelationshipManager(data_dir / "relationship.db") if use_relationship else None
         )
-        self.client = OllamaClient(model=model)
+        self.llm = ProviderManager(provider=provider, model=model)
+        self.provider = self.llm.provider
+        self.model = self.llm.model
         self.history: list[dict[str, str]] = []
 
     def _state_dict(self) -> dict:
@@ -276,7 +279,7 @@ class ChatSession:
         if correction:
             content = tagged_user + "\n\n[correction]\n" + correction
         messages.append({"role": "user", "content": content})
-        result = self.client.chat(messages)
+        result = self.llm.chat(messages)
         return (result.get("content") or "").strip()
 
     @staticmethod

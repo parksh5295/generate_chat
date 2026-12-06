@@ -1,4 +1,4 @@
 personas/private/
-SillyTavern/data/
+SillyTavern/
 *.env
 __pycache__/

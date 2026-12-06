@@ -5,9 +5,14 @@ Iris Xe + CPU / Ollama `rp-gemma` (Gemma 3 4B)
 ## 두 가지 사용법
 
 ### 1) SillyTavern UI (아리아 비서)
+
+SillyTavern은 이 레포에 포함되지 않습니다. 공식 저장소에서 따로 clone하세요 (AGPL-3.0).
+
 ```powershell
+git clone https://github.com/SillyTavern/SillyTavern.git
 .\Start_SillyTavern.bat
 ```
+
 http://127.0.0.1:8000/ → 캐릭터 **아리아**
 
 ### 2) Private 프롬프트 채팅 (권장 워크플로)
@@ -38,8 +43,7 @@ prompt.md
 | 이미지 생성 | 아직 없음 |
 
 ## Private git
-`personas/private/` 는 메인 GitHub repo에서 ignore 되고, **별도 git repo**로 초기화됨.
-프롬프트만 여기에 두고 private remote를 연결하면 된다.
+`personas/private/` 는 메인 GitHub repo에서 ignore 되고, **별도 git repo**로 관리합니다.
 
 ```powershell
 cd personas\private

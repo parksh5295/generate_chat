@@ -10,10 +10,16 @@ if (-not (Test-Path $ollama)) { $ollama = "ollama" }
 Write-Host "Model target: rp-gemma (Gemma 3 4B, ctx 2048)"
 
 Write-Host "== SillyTavern =="
-Set-Location (Join-Path $root "SillyTavern")
+$st = Join-Path $root "SillyTavern"
+if (-not (Test-Path $st)) {
+  Write-Host "SillyTavern not found. Clone officially:"
+  Write-Host "  git clone https://github.com/SillyTavern/SillyTavern.git `"$st`""
+  exit 1
+}
+Set-Location $st
 if (-not (Test-Path ".\node_modules")) {
   npm install --no-fund --no-audit
 }
 Write-Host "Open http://127.0.0.1:8000/"
-Write-Host "API: Text Completion -> Ollama -> rp-gemma / Character: Seria"
+Write-Host "API: Text Completion -> Ollama -> rp-gemma / Character: Aria"
 node server.js

@@ -1,0 +1,7 @@
+﻿# Secrets — do not index / send to chat context
+.env
+.env.*
+!.env.example
+**/*.pem
+**/credentials.json
+**/secrets.json

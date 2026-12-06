@@ -11,20 +11,26 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.pipeline.chat_session import ChatSession
-from src.pipeline.paths import PRIVATE_ROOT
+from src.pipeline.paths import require_persona
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Private persona chat (prompt.md driven)")
-    parser.add_argument("persona", nargs="?", default="aria", help="personas/private/<name>")
+    parser = argparse.ArgumentParser(description="Persona chat (prompt.md driven)")
+    parser.add_argument(
+        "persona",
+        nargs="?",
+        default="sejin",
+        help="personas/private/<name> 또는 personas/<name>",
+    )
     parser.add_argument("--model", default="rp-gemma")
     parser.add_argument("--no-memory", action="store_true")
     parser.add_argument("--no-world", action="store_true")
     parser.add_argument("--no-relationship", action="store_true")
     args = parser.parse_args()
 
+    persona_path = require_persona(args.persona)
     print("persona=" + args.persona + " model=" + args.model)
-    print("prompt: " + str(PRIVATE_ROOT / args.persona / "prompt.md"))
+    print("prompt: " + str(persona_path / "prompt.md"))
     print("종료: exit / quit / 종료")
     print("-" * 40)
 

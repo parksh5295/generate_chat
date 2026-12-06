@@ -15,8 +15,9 @@ git clone https://github.com/SillyTavern/SillyTavern.git
 
 http://127.0.0.1:8000/ → 캐릭터 **아리아**
 
-### 2) Private 프롬프트 채팅 (권장 워크플로)
-`personas/private/<이름>/prompt.md` 만 수정하고 채팅:
+### 2) 프롬프트 채팅 (권장 워크플로)
+- 퍼블릭 비서: `personas/aria/`
+- 비공개 캐릭터: `personas/private/<이름>/` (메인 repo ignore)
 
 ```powershell
 python .\scripts\private_chat.py aria

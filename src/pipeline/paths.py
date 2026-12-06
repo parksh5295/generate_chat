@@ -3,11 +3,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PRIVATE_ROOT = ROOT / "personas" / "private"
+PUBLIC_ROOT = ROOT / "personas"
 TEMPLATE_DIR = PRIVATE_ROOT / "_template"
 
 
 def persona_dir(name: str) -> Path:
-    return PRIVATE_ROOT / name
+    """Resolve persona folder: private first, then public personas/<name>."""
+    private = PRIVATE_ROOT / name
+    if private.exists():
+        return private
+    public = PUBLIC_ROOT / name
+    if public.exists():
+        return public
+    return private
 
 
 def require_persona(name: str) -> Path:

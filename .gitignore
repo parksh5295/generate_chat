@@ -1,4 +1,7 @@
 personas/private/
+personas/aria/data/
+personas/aria/**/*.db
+personas/aria/world_state.json
 SillyTavern/
 *.env
 __pycache__/

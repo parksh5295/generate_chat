@@ -25,6 +25,10 @@ class ChatSession:
         world_md = self.dir / "world.md"
         if world_md.exists():
             self.world_doc = world_md.read_text(encoding="utf-8").strip()
+        self.user_doc = ""
+        user_md = self.dir / "user.md"
+        if user_md.exists():
+            self.user_doc = user_md.read_text(encoding="utf-8").strip()
 
         data_dir = self.dir / "data"
         data_dir.mkdir(parents=True, exist_ok=True)
@@ -41,6 +45,8 @@ class ChatSession:
         parts = [self.prompt]
         if self.world_doc:
             parts.append("[world_lore]\n" + self.world_doc)
+        if self.user_doc:
+            parts.append("[user_persona]\n" + self.user_doc)
         if self.world:
             parts.append(self.world.as_prompt_block())
         if self.relationship:

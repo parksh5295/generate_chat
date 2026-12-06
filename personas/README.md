@@ -8,7 +8,7 @@
 |------|------|
 | `assistant/` | 기본 AI 비서 (지금: 아리아) |
 | `examples/` | 테스트용 예시 (세리아 등) |
-| `private/` | 실제 플레이용 페르소나 (비공개, git에 올리지 않거나 private repo만) |
+| `private/` | 비공개 롤플레이 라이브러리 (`characters` / `worlds` / `stories` / `sessions`) |
 
 ## SillyTavern에 넣는 법
 
@@ -17,8 +17,10 @@
 
 또는 UI에서 Import로 PNG 카드 불러오기.
 
-## 다음 단계 (플레이용)
+## Private 롤플레이
 
-1. 기본 비서로 안정적으로 대화 확인
-2. 원하는 캐릭터 페르소나 카드 작성 → `private/`
-3. (선택) 표정 GIF/스프라이트 또는 캐릭터 카드용 **git repo를 fork → private** 로 관리
+```powershell
+python .\scripts\private_chat.py --session last_trip_t10
+```
+
+상세: `private/README.md`

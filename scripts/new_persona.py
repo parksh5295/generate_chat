@@ -1,35 +1,22 @@
 #!/usr/bin/env python3
-"""Create a new private persona from template."""
+"""Deprecated: persona folders are replaced by Character/World/Story/Session."""
 from __future__ import annotations
 
-import argparse
-import shutil
 import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from src.pipeline.paths import PRIVATE_ROOT, TEMPLATE_DIR
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("name", help="new persona folder name")
-    args = parser.parse_args()
-    name = args.name.strip().replace(" ", "_")
-    dest = PRIVATE_ROOT / name
-    if dest.exists():
-        raise SystemExit("already exists: " + str(dest))
-    shutil.copytree(TEMPLATE_DIR, dest, ignore=shutil.ignore_patterns("README.md"))
-    (dest / "data").mkdir(exist_ok=True)
-    prompt = dest / "prompt.md"
-    text = prompt.read_text(encoding="utf-8").replace("(이름)", name)
-    prompt.write_text(text, encoding="utf-8")
-    print("created: " + str(dest))
-    print("edit: " + str(prompt))
-    print("chat: python scripts/private_chat.py " + name)
+    print(
+        "new_persona.py 는 deprecated 입니다.\n"
+        "대신 다음을 사용하세요:\n"
+        "  python scripts/new_character.py <id>\n"
+        "  python scripts/new_world.py <id>\n"
+        "  python scripts/new_story.py <id> --world <world> --character <char>\n"
+        "  python scripts/new_session.py <id> --story <story>\n"
+        "  python scripts/private_chat.py --session <id>",
+        file=sys.stderr,
+    )
+    raise SystemExit(2)
 
 
 if __name__ == "__main__":

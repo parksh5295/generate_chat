@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import urllib.error
 import urllib.request
 from typing import Any
 
@@ -15,7 +16,7 @@ class OllamaClient:
         self,
         messages: list[dict[str, str]],
         *,
-        num_ctx: int = 2048,
+        num_ctx: int = 8192,
         temperature: float = 0.7,
         top_p: float = 0.9,
         repeat_penalty: float = 1.1,
@@ -37,8 +38,12 @@ class OllamaClient:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")
+            raise RuntimeError(f"Ollama HTTP {e.code}: {body}") from e
         content = (data.get("message") or {}).get("content", "")
         eval_count = data.get("eval_count") or 0
         eval_ns = data.get("eval_duration") or 0

@@ -1,4 +1,4 @@
-"""World state load/save + prompt injection + light action reflection."""
+"""Session state load/save + prompt injection + light action reflection."""
 from __future__ import annotations
 
 import json
@@ -8,11 +8,13 @@ from typing import Any
 
 
 DEFAULT_STATE: dict[str, Any] = {
+    "story_title": "",
     "location": "",
     "time": "",
     "flags": {},
     "inventory": [],
     "npcs": {},
+    "character_states": {},
     "last_user_action": "",
     "notes": [],
 }
@@ -40,7 +42,11 @@ class WorldState:
 
     def as_prompt_block(self) -> str:
         pretty = json.dumps(self.state, ensure_ascii=False, indent=2)
-        return "[world_state]\n다음 JSON은 현재 세계 상태다. 사실로 반영해서 답하라.\n" + pretty
+        return (
+            "[world_state]\n"
+            "다음 JSON은 현재 세션 세계 상태다. 사실로 반영해서 답하라.\n"
+            + pretty
+        )
 
     def reflect_user_action(self, user_text: str) -> None:
         text = (user_text or "").strip()

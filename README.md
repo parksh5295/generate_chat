@@ -15,31 +15,37 @@ git clone https://github.com/SillyTavern/SillyTavern.git
 
 http://127.0.0.1:8000/ → 캐릭터 **아리아**
 
-### 2) 프롬프트 채팅 (권장 워크플로)
-- 퍼블릭 비서: `personas/aria/`
-- 비공개 캐릭터: `personas/private/<이름>/` (메인 repo ignore)
+### 2) 세션 채팅 (권장 워크플로)
+- 퍼블릭 비서: `personas/aria/` (레거시 persona 폴더)
+- 비공개 롤플레이: `personas/private/{characters,worlds,stories,sessions}/`
 
 ```powershell
-python .\scripts\private_chat.py aria
-python .\scripts\new_persona.py mychar
-python .\scripts\private_chat.py mychar
+python .\scripts\new_character.py my_char
+python .\scripts\new_world.py my_world
+python .\scripts\new_story.py my_story --world my_world --character my_char
+python .\scripts\new_session.py my_session --story my_story
+python .\scripts\private_chat.py --session my_session
+# 예시
+python .\scripts\private_chat.py --session last_trip_t10
 ```
 
 ## 파이프라인 (이미 연결됨)
 
 ```
-prompt.md
-  + world.md / world_state.json   ← 사용자 행동 기록·반영 훅
-  + memory.db                     ← 장기 기억
-  + relationship.db               ← 호감/신뢰 골격
+character.md (+ story override)
+  + world.md
+  + story.md / cast/user.md
+  + session state.json            ← 사용자 행동 기록·반영 훅
+  + session data/memory.db        ← 장기 기억 (세션 분리)
+  + session data/relationship.db  ← 호감/신뢰 골격
   → Ollama (rp-gemma)
 ```
 
 | 단계 | 상태 |
 |------|------|
-| 프롬프트만 바꿔 채팅 | 가능 |
+| Character/World/Story/Session 조합 채팅 | 가능 |
 | 세계 상태 기록/주입 | 파이프라인 연결됨 (기본 훅) |
-| 장기 기억 | 파이프라인 연결됨 |
+| 장기 기억 | 세션별 분리 |
 | 관계 수치 | 파이프라인 연결됨 (간단 규칙) |
 | 이미지 생성 | 아직 없음 |
 

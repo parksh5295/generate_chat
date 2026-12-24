@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from src.pipeline.reaction_config import ReactionConfig
+
 
 _BAD_META = (
     "1) 헤더",
@@ -24,14 +26,27 @@ def looks_like_format_echo(text: str) -> bool:
     return any(m in t for m in _BAD_META)
 
 
-def extract_narrative(text: str) -> str:
+def extract_narrative(text: str, reaction: ReactionConfig | None = None) -> str:
     """Strip accidental format scaffolding; keep prose if possible."""
     raw = (text or "").strip()
     if not raw:
         return ""
 
-    # Drop fenced leftover blocks that are only placeholders
     raw = re.sub(r"```.*?```", "", raw, flags=re.S)
+
+    name_prefixes = []
+    status_prefixes = []
+    if reaction is not None:
+        name_prefixes = list(reaction.format.get("strip_name_prefixes") or [])
+        status_prefixes = list(reaction.format.get("strip_status_prefixes") or [])
+        if reaction.user_display_name:
+            p = f"{reaction.user_display_name}:"
+            if p not in name_prefixes:
+                name_prefixes.append(p)
+        if reaction.character_display_name:
+            p = f"{reaction.character_display_name}:"
+            if p not in name_prefixes:
+                name_prefixes.append(p)
 
     lines = raw.splitlines()
     kept: list[str] = []
@@ -45,13 +60,14 @@ def extract_narrative(text: str) -> str:
             continue
         if s.startswith("—[") or s == "INFO":
             continue
-        if s.startswith("💭") or s.startswith("세진::"):
+        if s.startswith("💭"):
             continue
-        if s.startswith("이혜성:") or s.startswith("한세진:"):
+        if any(s.startswith(p) for p in status_prefixes):
+            continue
+        if any(s.startswith(p) for p in name_prefixes):
             continue
         if "👕" in s or "🏃" in s:
             continue
-        # 입력용 장면 지시문 에코 제거
         if re.match(r"^\[장면\d+", s) or s.startswith("[scene"):
             continue
         if "사용자 이름은" in s or "스토리의 user" in s:
@@ -74,8 +90,7 @@ def format_story_reply(
     narrative: str,
     *,
     state: dict[str, Any] | None,
-    user_name: str = "이혜성",
-    character_name: str = "한세진",
+    reaction: ReactionConfig,
 ) -> str:
     st = state or {}
     flags = st.get("flags") or {}
@@ -83,35 +98,54 @@ def format_story_reply(
     location = st.get("location") or ""
     time = st.get("time") or ""
 
-    sejin = _char_state(st, "han_sejin")
-    user = _char_state(st, "user")
-    sejin_asleep = bool(flags.get("sejin_asleep") or sejin.get("aware") is False or sejin.get("mood") == "asleep")
+    user_name = reaction.user_display_name
+    character_name = reaction.character_display_name
+    char_key = reaction.facing_character_id
+    user_key = reaction.user_state_key
 
-    thought = "😴 (잠듦, 인지 없음)" if sejin_asleep else "…"
-    tag = "세진::잠듦" if sejin_asleep else "세진::일반"
+    char = _char_state(st, char_key)
+    user = _char_state(st, user_key)
 
-    sejin_outfit = sejin.get("outfit") or (st.get("npcs") or {}).get("한세진") or ""
+    asleep_flag = str(reaction.asleep.get("flag") or "")
+    asleep_mood = str(reaction.asleep.get("mood") or "asleep")
+    char_asleep = bool(
+        (asleep_flag and flags.get(asleep_flag))
+        or char.get("aware") is False
+        or char.get("mood") == asleep_mood
+    )
+
+    fmt = reaction.format
+    thought = (
+        str(fmt.get("thought_asleep") or "😴 (잠듦, 인지 없음)")
+        if char_asleep
+        else str(fmt.get("thought_awake") or "…")
+    )
+    tag = (
+        str(fmt.get("status_tag_asleep") or f"{reaction.character_short_name}::잠듦")
+        if char_asleep
+        else str(fmt.get("status_tag_awake") or f"{reaction.character_short_name}::일반")
+    )
+
+    char_outfit = char.get("outfit") or (st.get("npcs") or {}).get(character_name) or ""
     user_outfit = user.get("outfit") or (st.get("npcs") or {}).get(user_name) or ""
-    sejin_pos = sejin.get("position") or ""
+    char_pos = char.get("position") or ""
     user_pos = user.get("position") or ""
-    if sejin_asleep:
-        sejin_act = (
-            f"{sejin_pos}에서 깊이 잠듦, 움직임 없음"
-            if sejin_pos
+    if char_asleep:
+        char_act = (
+            f"{char_pos}에서 깊이 잠듦, 움직임 없음"
+            if char_pos
             else "깊이 잠듦, 움직임 없음"
         )
     else:
-        sejin_act = sejin_pos or "…"
+        char_act = char_pos or "…"
     user_act = user_pos or "…"
 
     body = (narrative or "").strip()
     if not body:
-        body = (
-            "소파 쪽에서는 고르고 낮은 숨소리만 이어졌다. "
-            "세진은 깊은 잠에 빠져 방 안의 기척에 반응하지 않았다."
-            if sejin_asleep
-            else "…"
-        )
+        if char_asleep:
+            body = str(fmt.get("empty_body_asleep") or "…")
+        else:
+            body = str(fmt.get("empty_body_awake") or "…")
 
     header = f"—[T:{turn}｜{time}｜{location}｜🌙]"
     return "\n".join(
@@ -129,7 +163,7 @@ def format_story_reply(
             f"👕 - {user_outfit}",
             f"🏃 - {user_act}",
             f"{character_name}:",
-            f"👕 - {sejin_outfit}",
-            f"🏃 - {sejin_act}",
+            f"👕 - {char_outfit}",
+            f"🏃 - {char_act}",
         ]
     )

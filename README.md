@@ -21,10 +21,8 @@ python .\scripts\private_chat.py --session last_trip_t10 --provider gemini
 ```powershell
 # OpenRouter 무료 모델 비교 (중국계 Qwen/DeepSeek/GLM 제외)
 python .\scripts\private_chat.py --session last_trip_t10 --provider openrouter --model google/gemma-2-9b-it:free
-
-# 로컬 Ollama (선택, GPU 없어도 가능하나 품질·속도 제한)
-python .\scripts\private_chat.py --session last_trip_t10 --provider ollama --model rp-gemma
 ```
+<!-- Ollama local example removed: python .\scripts\private_chat.py --session last_trip_t10 --provider ollama --model rp-gemma -->
 
 ## 구조
 
@@ -33,12 +31,12 @@ Character / World / Story / Session  (JSON + md, 로컬)
         ↓
 Roleplay Engine (prompt · memory · reaction rules)
         ↓
-LLM Provider Manager  →  Gemini | OpenRouter | Ollama
+LLM Provider Manager  →  Gemini | OpenRouter
 ```
 
 | 경로 | 역할 |
 |------|------|
-| `src/llm/` | Provider Manager, Gemini/OpenRouter/Ollama |
+| `src/llm/` | Provider Manager, Gemini/OpenRouter |
 | `src/pipeline/` | 세션 채팅·포맷·state |
 | `personas/private/` | 비공개 캐릭터·월드·스토리·세션 (별도 private git) |
 | `.env` | API 키 (커밋 금지) |

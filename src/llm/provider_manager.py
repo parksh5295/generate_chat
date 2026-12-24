@@ -5,15 +5,15 @@ from typing import Any
 
 from src.llm.env_config import get_env, load_dotenv
 from src.llm.gemini_client import GeminiClient
-from src.llm.ollama_client import OllamaClient
+# from src.llm.ollama_client import OllamaClient  # removed: Ollama local provider disabled
 from src.llm.openrouter_client import OpenRouterClient
 
 # 기본: 클라우드 Gemini (로컬 GPU 불필요). 모델 ID는 AI Studio에서 확인·변경.
 DEFAULT_PROVIDER = "gemini"
 DEFAULT_MODELS = {
-    "gemini": "gemini-2.5-flash-lite",
+    "gemini": "gemini-3.5-flash-lite",
     "openrouter": "google/gemma-2-9b-it:free",
-    "ollama": "rp-gemma",
+    # "ollama": "rp-gemma",  # disabled
 }
 
 
@@ -45,15 +45,15 @@ def create_client(
             timeout=int(kwargs.get("timeout") or 180),
         )
 
-    if name in {"ollama", "local"}:
-        return OllamaClient(
-            model=model_name or DEFAULT_MODELS["ollama"],
-            host=get_env("OLLAMA_HOST", default="http://127.0.0.1:11434"),
-            timeout=int(kwargs.get("timeout") or 600),
-        )
+    # if name in {"ollama", "local"}:  # disabled — local Ollama provider removed
+    #     return OllamaClient(
+    #         model=model_name or DEFAULT_MODELS["ollama"],
+    #         host=get_env("OLLAMA_HOST", default="http://127.0.0.1:11434"),
+    #         timeout=int(kwargs.get("timeout") or 600),
+    #     )
 
     raise ValueError(
-        f"알 수 없는 provider: {name}. 사용: gemini | openrouter | ollama"
+        f"알 수 없는 provider: {name}. 사용: gemini | openrouter"
     )
 
 

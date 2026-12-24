@@ -36,6 +36,22 @@ def main() -> None:
 
     shutil.copytree(TEMPLATE_DIR / "session", dest)
     (dest / "data").mkdir(exist_ok=True)
+    shortcuts_dir = dest / "shortcuts"
+    shortcuts_dir.mkdir(exist_ok=True)
+    shortcuts_index = dest / "shortcuts.json"
+    if not shortcuts_index.exists():
+        shortcuts_index.write_text(
+            json.dumps({"s1": "shortcuts/s1.txt"}, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    example = shortcuts_dir / "s1.txt"
+    if not example.exists():
+        example.write_text(
+            "(단축어 프롬프트를 여기에 작성)\n"
+            "채팅에서 `s1` 또는 `/s1` 입력 시 이 내용으로 확장된다.\n"
+            "목록 확인: shortcuts\n",
+            encoding="utf-8",
+        )
 
     session_meta = {
         "id": sid,
@@ -64,7 +80,12 @@ def main() -> None:
     )
 
     print("created: " + str(dest))
-    print("chat: python scripts/private_chat.py --session " + sid)
+    print("shortcuts: " + str(shortcuts_index) + " (+ " + str(shortcuts_dir) + ")")
+    print(
+        "chat: python scripts/private_chat.py --session "
+        + sid
+        + " --provider gemini"
+    )
 
 
 if __name__ == "__main__":

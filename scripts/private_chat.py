@@ -59,7 +59,7 @@ def main() -> None:
     parser.add_argument(
         "--provider",
         default="gemini",
-        choices=["gemini", "openrouter", "ollama"],
+        choices=["gemini", "openrouter"],
         help="LLM backend (default: gemini cloud API)",
     )
     parser.add_argument(
@@ -121,10 +121,10 @@ def main() -> None:
         "  python .\\scripts\\private_chat.py --session last_trip_t10 "
         "--provider openrouter --model google/gemma-2-9b-it:free"
     )
-    print(
-        "  python .\\scripts\\private_chat.py --session last_trip_t10 "
-        "--provider ollama --model rp-gemma"
-    )
+    # print(
+    #     "  python .\\scripts\\private_chat.py --session last_trip_t10 "
+    #     "--provider ollama --model rp-gemma"
+    # )
     print("-" * 40)
 
     while True:

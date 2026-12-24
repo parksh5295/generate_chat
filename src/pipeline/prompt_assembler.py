@@ -12,6 +12,8 @@ from src.pipeline.paths import (
     require_story,
     require_world,
 )
+from src.pipeline.reaction_config import ReactionConfig, load_reaction_config
+from src.pipeline.reaction_controller import ReactionController
 from src.pipeline.world_state import WorldState
 
 
@@ -62,6 +64,7 @@ class AssembledPrompt:
     story_meta: dict[str, Any] = field(default_factory=dict)
     system_prompt: str = ""
     user_display_name: str = "사용자"
+    reaction: ReactionConfig | None = None
 
 
 class PromptAssembler:
@@ -84,6 +87,7 @@ class PromptAssembler:
         cast = list(story_meta.get("cast") or [])
         character_ids: list[str] = []
         character_blocks: list[str] = []
+        primary_character_meta: dict[str, Any] = {}
 
         for entry in cast:
             cid = str(entry.get("character_id") or "").strip()
@@ -91,6 +95,9 @@ class PromptAssembler:
                 continue
             character_ids.append(cid)
             cdir = require_character(cid)
+            cmeta = _read_json(cdir / "character.json")
+            if entry.get("is_user_facing") or not primary_character_meta:
+                primary_character_meta = cmeta
             block_parts = [_read_text(cdir / "character.md")]
             override_rel = str(entry.get("override_path") or f"cast/{cid}.override.json")
             override = _read_json(story_path / override_rel)
@@ -110,25 +117,16 @@ class PromptAssembler:
         state_path = sdir / "state.json"
         state = WorldState(state_path)
 
-        user_name = "사용자"
-        # cast/user.md 첫 줄들에서 이름 힌트
-        for line in user_doc.splitlines()[:12]:
-            if "이름:" in line or "이름 :" in line:
-                user_name = line.split(":", 1)[-1].strip() or user_name
-                break
-        if "이혜성" in user_doc:
-            user_name = "이혜성"
+        reaction = load_reaction_config(
+            story_path,
+            story_meta=story_meta,
+            character_meta=primary_character_meta,
+            user_doc=user_doc,
+        )
+        controller = ReactionController(reaction)
+        user_name = reaction.user_display_name
 
-        input_contract = f"""[input_contract]
-- AI = 채팅 상대 캐릭터(한세진)만 연기한다.
-- `[USER]/{user_name}` = 사용자({user_name})의 대사·행동·나레이션·속마음.
-- 세진 대사로 써도 되는 줄 = 입력의 `세진:` / `세진｜` 뿐. 그 외 따옴표·독백은 {user_name}.
-- `*…*`=사용자 행동, `@…`=사용자 나레이션/속마음(세진 비인지 비밀이 섞일 수 있음).
-- 종양·병·약·예후·숨김 갤러리 = 세진 **절대 모름**. 세진 속마음/대사/서술에 넣지 말 것.
-- 나레이션 본문 **6~12문장**. 대사만 짧게. 헤더/INFO/`@``*`/번호 설명 출력 금지(시스템이 포맷 부착).
-- 입력 문맥이 낮/외출(구시가·산책·점심·다음날 등)로 바뀌면 세진 기상·동행. 밤 잠듦을 끝까지 유지하지 말 것."""
-
-        parts: list[str] = [input_contract]
+        parts: list[str] = [controller.input_contract_block()]
         if character_blocks:
             parts.append("[character]\n" + "\n\n---\n\n".join(character_blocks))
         if world_doc:
@@ -151,7 +149,6 @@ class PromptAssembler:
         title = session_meta.get("title") or story_meta.get("title") or session_id
         session_notes.append(f"- session: {title}")
         parts.append("[session_meta]\n" + "\n".join(session_notes))
-        # state block is appended at ask-time by ChatSession so persist updates apply
 
         return AssembledPrompt(
             session_id=session_id,
@@ -166,4 +163,5 @@ class PromptAssembler:
             story_meta=story_meta,
             system_prompt="\n\n".join(parts),
             user_display_name=user_name,
+            reaction=reaction,
         )

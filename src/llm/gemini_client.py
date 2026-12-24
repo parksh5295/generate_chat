@@ -36,7 +36,7 @@ class GeminiClient:
     def __init__(
         self,
         api_key: str,
-        model: str = "gemini-2.5-flash-lite",
+        model: str = "gemini-3.5-flash-lite",
         *,
         timeout: int = 180,
         base_url: str = "https://generativelanguage.googleapis.com/v1beta",

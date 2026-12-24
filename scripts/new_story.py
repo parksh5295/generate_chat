@@ -75,9 +75,25 @@ def main() -> None:
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
+
+    reaction_path = dest / "reaction.json"
+    if reaction_path.exists():
+        reaction = json.loads(reaction_path.read_text(encoding="utf-8"))
+        reaction["facing_character_id"] = character_id
+        char_meta = json.loads(
+            (require_character(character_id) / "character.json").read_text(encoding="utf-8")
+        )
+        if not reaction.get("character_display_name"):
+            reaction["character_display_name"] = str(char_meta.get("name") or character_id)
+        reaction_path.write_text(
+            json.dumps(reaction, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+
     print("created: " + str(dest))
     print("edit: " + str(md))
     print("cast user: " + str(dest / "cast" / "user.md"))
+    print("reaction: " + str(reaction_path))
 
 
 if __name__ == "__main__":

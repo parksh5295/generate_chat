@@ -13,7 +13,7 @@ def main() -> None:
         "  python scripts/new_world.py <id>\n"
         "  python scripts/new_story.py <id> --world <world> --character <char>\n"
         "  python scripts/new_session.py <id> --story <story>\n"
-        "  python scripts/private_chat.py --session <id>",
+        "  python scripts/private_chat.py --session <id> --provider gemini",
         file=sys.stderr,
     )
     raise SystemExit(2)
